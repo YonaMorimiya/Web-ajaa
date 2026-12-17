@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lizetta Morimiya · Rikka Vercel API</title>
+  <style>
+    :root {
+      --bg: #080b14;
+      --panel: rgba(16, 21, 38, 0.86);
+      --panel-2: rgba(10, 14, 26, 0.94);
+      --line: rgba(138, 164, 255, 0.22);
+      --txt: #e8eefc;
+      --muted: #8b97b8;
+      --accent: #82aaff;
+      --accent-2: #c792ea;
+      --ok: #c3e88d;
+    }
+
+    * { box-sizing: border-box; font-family: ui-sans-serif, system-ui, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--txt);
+      background:
+        radial-gradient(circle at 15% 12%, rgba(130, 170, 255, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 18%, rgba(199, 146, 234, 0.14), transparent 42%),
+        var(--bg);
+      padding: 24px 16px 48px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(12px);
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .badge {
+      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      color: var(--accent); background: rgba(130, 170, 255, 0.14); border: 1px solid rgba(130, 170, 255, 0.3);
+    }
+    .wm { font-size: 12px; color: rgba(232, 238, 252, 0.34); font-family: monospace; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p { margin: 0; color: var(--muted); font-size: 14px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab {
+      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--panel-2); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #080b14; border-color: transparent; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    input, select {
+      flex: 1; min-width: 180px; padding: 11px 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--txt); font-size: 14px;
+    }
+    .btn {
+      padding: 11px 18px; border-radius: 12px; border: none; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #080b14;
+    }
+    .path {
+      padding: 9px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line);
+      color: var(--muted); font-size: 12px; font-family: monospace; margin-bottom: 12px; overflow-x: auto;
+    }
+    pre {
+      margin: 0; padding: 14px; border-radius: 12px; background: #05070d; border: 1px solid var(--line);
+      color: var(--ok); font-size: 12px; line-height: 1.5; max-height: 360px; overflow: auto; font-family: monospace;
+    }
+    img.preview { margin-top: 12px; max-width: 280px; border-radius: 12px; border: 1px solid var(--line); display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="box">
+      <div class="top">
+        <span class="badge">VERCEL SERVERLESS · NO VPS</span>
+        <span class="wm">Rikka Morimiya by Lizetta Morimiya</span>
+      </div>
+      <h1>Rikka Morimiya REST API</h1>
+      <p>Endpoints: <code>downloader</code>, <code>tools</code>, <code>search</code>, <code>maker</code>, dan <code>ai</code>.</p>
+    </div>
+
+    <div class="box">
+      <div class="tabs">
+        <button class="tab active" data-ep="downloader" onclick="pickEp('downloader')">downloader</button>
+        <button class="tab" data-ep="tools" onclick="pickEp('tools')">tools</button>
+        <button class="tab" data-ep="search" onclick="pickEp('search')">search</button>
+        <button class="tab" data-ep="maker" onclick="pickEp('maker')">maker</button>
+        <button class="tab" data-ep="ai" onclick="pickEp('ai')">ai</button>
+      </div>
+
+      <div class="row">
+        <input id="mainInput" type="text" placeholder="Masukkan input..." />
+        <select id="subSelect"></select>
+        <button class="btn" onclick="runTest()">Test API</button>
+      </div>
+
+      <div class="path" id="pathView">GET /api/downloader</div>
+      <pre id="outBox">{ "status": true, "ready": true }</pre>
+      <img id="makerImg" class="preview" alt="Maker preview" />
+    </div>
+  </div>
+
+  <script>
+    let ep = "downloader";
+    const presets = {
+      downloader: { ph: "https://www.youtube.com/watch?v=HKybmqMhHcA", opts: ["auto"] },
+      tools: { ph: "すずめの涙", opts: ["romaji", "translate", "base64", "hash"] },
+      search: { ph: "tears of suzume", opts: ["lyrics", "wiki"] },
+      maker: { ph: "Rikka Morimiya", opts: ["json", "png"] },
+      ai: { ph: "Halo Rikka, buatkan kata penyemangat singkat", opts: ["gemini-2.5-flash"] }
+    };
+
+    function buildPath() {
+      const val = encodeURIComponent(document.getElementById("mainInput").value.trim());
+      const sub = encodeURIComponent(document.getElementById("subSelect").value);
+      if (ep === "downloader") return `/api/downloader?url=${val}`;
+      if (ep === "tools") return `/api/tools?type=${sub}&text=${val}&to=id`;
+      if (ep === "search") return `/api/search?type=${sub}&q=${val}`;
+      if (ep === "maker") return `/api/maker?format=${sub}&text=${val}`;
+      return `/api/ai?model=${sub}&prompt=${val}`;
+    }
+
+    function syncPath() {
+      document.getElementById("pathView").textContent = "GET " + buildPath();
+    }
+
+    function pickEp(next) {
+      ep = next;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.ep === next));
+      const inp = document.getElementById("mainInput");
+      const sel = document.getElementById("subSelect");
+      inp.placeholder = presets[next].ph;
+      inp.value = presets[next].ph;
+      sel.innerHTML = presets[next].opts.map((o) => `<option value="${o}">${o}</option>`).join("");
+      document.getElementById("makerImg").style.display = "none";
+      syncPath();
+    }
+
+    async function runTest() {
+      const url = buildPath();
+      const img = document.getElementById("makerImg");
+      const out = document.getElementById("outBox");
+      syncPath();
+      img.style.display = "none";
+      out.textContent = "Loading...";
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+        if (ep === "maker" && data?.imageBase64) {
+          img.src = `data:image/png;base64,${data.imageBase64}`;
+          img.style.display = "block";
+        }
+      } catch (e) {
+        out.textContent = JSON.stringify({ status: false, error: e.message }, null, 2);
+      }
+    }
+
+    document.getElementById("mainInput").addEventListener("input", syncPath);
+    document.getElementById("subSelect").addEventListener("change", syncPath);
+    pickEp("downloader");
+  </script>
+</body>
+</html>
